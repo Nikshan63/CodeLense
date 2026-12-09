@@ -1,0 +1,444 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CodeLens — C/(n) Live Code Analyzer &amp; Better Approach Mentor</title>
+  <meta name="theme-color" content="#06070c" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%237c5cff'/%3E%3Cstop offset='100%25' stop-color='%2300d4ff'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='16' fill='url(%23g)'/%3E%3Ctext x='50%25' y='54%25' dominant-baseline='middle' text-anchor='middle' font-family='monospace' font-weight='800' font-size='18' fill='%23ffffff'%3EC/(n)%3C/text%3E%3C/svg%3E" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700;800&family=Outfit:wght@400;500;600;700&family=Syne:wght@700;800&display=swap" rel="stylesheet" />
+  <script>
+    (function () {
+      try {
+        var pref = localStorage.getItem("codelens_theme_pref") || "system";
+        var isDark = pref === "dark" || (pref === "system" && window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches);
+        document.documentElement.setAttribute("data-theme", isDark ? "dark" : "light");
+      } catch (e) {}
+    })();
+  </script>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="ambient-bg" aria-hidden="true">
+    <span class="orb orb-1"></span>
+    <span class="orb orb-2"></span>
+    <span class="orb orb-3"></span>
+  </div>
+
+  <!-- 3D Intro Promo Splash: C/(n) creatively transforms piece-by-piece into CodeLens -->
+  <div id="introOverlay" class="intro-overlay" role="dialog" aria-label="CodeLens Intro Animation">
+    <div class="intro-grid" aria-hidden="true"></div>
+    <div class="intro-stage">
+      <div class="intro-3d-card">
+        <div class="intro-ring" aria-hidden="true"></div>
+
+        <div class="intro-morph-row" aria-label="C/(n) transforms into CodeLens">
+          <!-- C -> Code -->
+          <span class="sym-group sym-code">
+            <span class="sym-c">C</span><span class="sym-ode">ode</span>
+          </span>
+          <!-- / -> L -->
+          <span class="sym-group sym-slash-l">
+            <span class="sym-slash">/</span><span class="sym-l">L</span>
+          </span>
+          <!-- (n) -> Optical Lens Ring -> ens -->
+          <span class="sym-group sym-lens">
+            <span class="sym-lens-ring" aria-hidden="true"></span>
+            <span class="sym-paren-open">(</span>
+            <span class="sym-n-wrap">
+              <span class="sym-n">n</span><span class="sym-ens">ens</span>
+            </span>
+            <span class="sym-paren-close">)</span>
+          </span>
+        </div>
+
+        <div class="intro-sub-row">
+          <p class="intro-tagline">Transparent Live Complexity &amp; Better Approach Mentor</p>
+        </div>
+
+        <div class="intro-progress-track" aria-hidden="true">
+          <div class="intro-progress-fill"></div>
+        </div>
+      </div>
+    </div>
+    <button id="skipIntroBtn" class="btn btn-xs btn-ghost intro-skip-btn" title="Skip intro animation">
+      Skip Intro →
+    </button>
+  </div>
+
+  <div class="app-shell">
+    <!-- Top Header / Navigation -->
+    <header class="topbar">
+      <div class="topbar-left">
+        <div id="brandReplayBtn" class="brand brand-clickable" role="button" tabindex="0" title="Click to replay 3D C/(n) → CodeLens intro">
+          <div class="brand-logo-3d" aria-hidden="true" title="CodeLens C/(n)">
+            <div class="logo-prism">
+              <span class="logo-face logo-front">C/(n)</span>
+              <span class="logo-face logo-back">O(n)</span>
+              <span class="logo-face logo-right">C/(n)</span>
+              <span class="logo-face logo-left">O(1)</span>
+            </div>
+          </div>
+          <div class="brand-text-wrap">
+            <span class="brand-name">CodeLens</span>
+            <span class="brand-tag">C/(n) LAB</span>
+          </div>
+        </div>
+
+        <div class="problem-picker-group">
+          <select id="problemSelect" class="select-control" aria-label="Select coding problem"></select>
+          <button id="customModeBtn" class="btn btn-ghost btn-sm" title="Paste any coding question from anywhere">
+            + Custom Question
+          </button>
+        </div>
+      </div>
+
+      <div class="topbar-center">
+        <div class="lang-group">
+          <select id="langSelect" class="select-control" aria-label="Select programming language"></select>
+          <label class="toggle-chip" title="Automatically detect language from the code you type">
+            <input type="checkbox" id="autoDetectToggle" checked />
+            <span>Auto-detect</span>
+          </label>
+        </div>
+
+        <div id="scanStatus" class="scan-pill status-ready" aria-live="polite">
+          <span class="pulse-dot"></span>
+          <span id="scanStatusText">Live Scan Ready</span>
+        </div>
+      </div>
+
+      <div class="topbar-right">
+        <div class="layout-switcher" role="group" aria-label="Display layout presets">
+          <button class="layout-btn active" data-layout="three-pane" title="3-Column IDE (Question + Code + Analysis)">3-Pane</button>
+          <button class="layout-btn" data-layout="focus-mentor" title="Code + Live Analysis (great for side-by-side monitors)">Code + Mentor</button>
+          <button class="layout-btn" data-layout="focus-code" title="Question + Code Only">Practice</button>
+        </div>
+
+        <div class="glass-controls">
+          <button id="glassModeBtn" class="btn btn-ghost btn-sm" title="Transparent Ghost Glass mode for running beside/over LeetCode or Codeforces">
+            🪟 Glass
+          </button>
+          <input id="glassOpacitySlider" class="glass-slider hidden" type="range" min="15" max="95" value="35" title="Adjust panel transparency (15%–95%)" aria-label="Transparency opacity" />
+        </div>
+
+        <button id="floatMentorBtn" class="btn btn-ghost btn-sm" title="Pop out Live Mentor as a floating window alongside LeetCode / Codeforces">
+          📌 Float
+        </button>
+
+        <button id="multiDisplayBtn" class="btn btn-ghost btn-sm" title="Sync via WebSocket across displays or open another window">
+          🖥 Sync <span id="wsStatusBadge" class="ws-dot" title="Sync status"></span>
+        </button>
+        <button id="settingsBtn" class="btn btn-ghost btn-sm" title="Configure optional AI Deep Mentor API">
+          ⚙ AI Key
+        </button>
+        <div class="appearance-control" role="group" aria-label="Appearance preference">
+          <button class="theme-opt" data-theme-pref="light" title="Light Mode">☀ Light</button>
+          <button class="theme-opt" data-theme-pref="dark" title="Dark Mode">🌙 Dark</button>
+          <button class="theme-opt" data-theme-pref="system" title="Match Device Preference">💻 Device</button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Compact / Narrow Display Tab Bar (auto-shown on < 1024px viewports) -->
+    <nav class="mobile-tabs" aria-label="Workspace panels">
+      <button class="mobile-tab active" data-pane="question">1. Question</button>
+      <button class="mobile-tab" data-pane="editor">2. Code Editor</button>
+      <button class="mobile-tab" data-pane="analysis">3. Live Analysis</button>
+    </nav>
+
+    <!-- Main Adaptive Workspace -->
+    <main id="workspace" class="workspace layout-three-pane">
+      <!-- PANE 1: Question & Mental Model -->
+      <section id="questionPane" class="pane pane-question active-mobile" aria-label="Coding question">
+        <div class="pane-header">
+          <div class="pane-title-wrap">
+            <span id="problemDifficulty" class="badge badge-easy">Easy</span>
+            <span id="problemCategory" class="badge badge-neutral">Arrays &amp; Hashing</span>
+          </div>
+          <button id="revealAskBtn" class="btn btn-xs btn-accent-soft" title="Jump to what the question actually asks">
+            💡 What it really asks
+          </button>
+        </div>
+
+        <div id="curatedQuestionView" class="pane-body">
+          <h1 id="problemTitle" class="problem-title">1. Two Sum</h1>
+          <div id="problemTags" class="tag-row"></div>
+
+          <div id="problemStatement" class="problem-statement"></div>
+
+          <div id="problemExamples" class="examples-list"></div>
+
+          <div class="constraints-box">
+            <h3>Constraints &amp; Complexity Budget</h3>
+            <ul id="problemConstraints"></ul>
+            <div id="problemBudgetHint" class="budget-hint"></div>
+          </div>
+
+          <div id="questionDecoderBox" class="decoder-card">
+            <div class="decoder-header">
+              <span>🧠 What the Question Is Actually Asking</span>
+              <span class="decoder-pill">Mental Model</span>
+            </div>
+            <p id="decoderCore" class="decoder-core"></p>
+            <p id="decoderMental" class="decoder-sub"></p>
+          </div>
+        </div>
+
+        <!-- Custom Question Mode Editor -->
+        <div id="customQuestionView" class="pane-body hidden">
+          <div class="custom-banner">
+            <strong>Custom / Any-Question Mode</strong>
+            <span>Paste any LeetCode, interview, or textbook problem below. CodeLens decodes the constraints &amp; scans your code live.</span>
+          </div>
+          <label class="field-label" for="customTitleInput">Question Title</label>
+          <input id="customTitleInput" type="text" class="text-input" placeholder="e.g. Subarray Sum Equals K" />
+
+          <label class="field-label" for="customStatementInput">Problem Statement (paste full question)</label>
+          <textarea id="customStatementInput" class="textarea-input" rows="8" placeholder="Paste the problem description here... e.g. Given an array of integers nums and an integer k, return the total number of contiguous subarrays whose sum equals to k."></textarea>
+
+          <label class="field-label" for="customConstraintsInput">Constraints (optional, helps budget O(n) vs O(n²))</label>
+          <textarea id="customConstraintsInput" class="textarea-input" rows="3" placeholder="e.g. 1 <= nums.length <= 2 * 10^4"></textarea>
+
+          <div id="customDecodedBox" class="decoder-card">
+            <div class="decoder-header">
+              <span>🔍 Live Question Pattern Decoder</span>
+            </div>
+            <p id="customDecodedSummary" class="decoder-core"></p>
+            <p id="customDecodedBudget" class="decoder-sub"></p>
+          </div>
+        </div>
+      </section>
+
+      <div class="resizer" data-resize="left" role="separator" aria-orientation="vertical"></div>
+
+      <!-- PANE 2: Live Code Editor & Test Runner -->
+      <section id="editorPane" class="pane pane-editor" aria-label="Code editor">
+        <div class="pane-header">
+          <div class="editor-meta">
+            <span id="activeLangBadge" class="lang-pill">Python</span>
+            <span id="detectedLangHint" class="detected-hint"></span>
+          </div>
+          <div class="editor-actions">
+            <button id="pasteScanBtn" class="btn btn-xs btn-ghost" title="Paste code from LeetCode/Codeforces clipboard and scan immediately">📋 Paste</button>
+            <button id="analyzeNowBtn" class="btn btn-xs btn-ghost" title="Trigger immediate scan">🔍 Scan</button>
+            <button id="resetCodeBtn" class="btn btn-xs btn-ghost" title="Reset to starter code">↺ Reset</button>
+            <button id="runCodeBtn" class="btn btn-xs btn-primary" title="Run test cases">▶ Run Tests</button>
+          </div>
+        </div>
+
+        <div class="editor-container">
+          <div id="lineNumbers" class="line-numbers" aria-hidden="true">1</div>
+          <div class="editor-surface">
+            <pre id="highlightLayer" class="highlight-layer" aria-hidden="true"><code id="highlightCode"></code></pre>
+            <textarea
+              id="codeEditor"
+              class="code-textarea"
+              spellcheck="false"
+              autocapitalize="off"
+              autocomplete="off"
+              autocorrect="off"
+              aria-label="Write your code here"
+              placeholder="Type or paste your code in any language..."
+            ></textarea>
+          </div>
+        </div>
+
+        <!-- Bottom Test Runner & Console Drawer -->
+        <div id="runnerDrawer" class="runner-drawer">
+          <div class="runner-header">
+            <span class="runner-title">Test Cases &amp; Output</span>
+            <div class="runner-header-right">
+              <span id="runnerSummary" class="runner-summary">Ready (JS runs in browser; Python runs via local server)</span>
+              <button id="toggleRunnerBtn" class="btn btn-xs btn-ghost">▾</button>
+            </div>
+          </div>
+          <div id="runnerBody" class="runner-body">
+            <div id="testResultsList" class="test-results-list">
+              <p class="muted-text">Click <strong>▶ Run Tests</strong> to execute against sample cases.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <div class="resizer" data-resize="right" role="separator" aria-orientation="vertical"></div>
+
+      <!-- PANE 3: Live Analyzer, Complexity & Better Approach Mentor -->
+      <section id="analysisPane" class="pane pane-analysis" aria-label="Live code analysis and mentor">
+        <div class="pane-header">
+          <div class="pane-title-wrap">
+            <span class="mentor-title">⚡ Live Vibe &amp; Mentor</span>
+            <span id="codeVibePill" class="vibe-pill vibe-neutral">Ready</span>
+          </div>
+          <div class="analysis-header-actions">
+            <button id="aiDeepAnalyzeBtn" class="btn btn-xs btn-accent-soft" title="Run deep LLM analysis using your API key (optional)">
+              ✨ AI Deep Mentor
+            </button>
+          </div>
+        </div>
+
+        <div id="analysisBody" class="pane-body analysis-scroll">
+          <!-- 1. Complexity Scorecard -->
+          <div class="scorecard-grid">
+            <div class="metric-card">
+              <span class="metric-label">Detected Time</span>
+              <span id="timeComplexityVal" class="metric-value">—</span>
+            </div>
+            <div class="metric-card">
+              <span class="metric-label">Detected Space</span>
+              <span id="spaceComplexityVal" class="metric-value">—</span>
+            </div>
+            <div class="metric-card">
+              <span class="metric-label">Target Optimal</span>
+              <span id="targetComplexityVal" class="metric-value target">—</span>
+            </div>
+          </div>
+
+          <div id="budgetVerdictBanner" class="verdict-banner verdict-neutral">
+            Start typing code to see real-time complexity &amp; approach analysis.
+          </div>
+
+          <!-- Complexity Scale Visualizer -->
+          <div class="card-section">
+            <div class="section-heading">
+              <span>📊 Complexity Scale &amp; Why</span>
+              <span id="detectedApproachBadge" class="badge badge-neutral">—</span>
+            </div>
+            <div id="complexityScaleBar" class="scale-bar" aria-label="Big-O complexity scale"></div>
+            <ul id="complexityReasonsList" class="bullet-list"></ul>
+          </div>
+
+          <!-- What the Question Actually Asks + How to Get Better Approach -->
+          <div class="card-section">
+            <div class="section-heading">
+              <span>🧭 What It's Asking &amp; How to Get a Better Approach</span>
+            </div>
+            <div id="whatAskingSummary" class="insight-box"></div>
+            <ol id="betterApproachSteps" class="steps-list"></ol>
+          </div>
+
+          <!-- Better / Cleaner Code Comparison -->
+          <div class="card-section">
+            <div class="section-heading">
+              <span id="betterCodeHeading">✨ Better, Cleaner Approach</span>
+              <div class="btn-group">
+                <button id="toggleCompareBtn" class="btn btn-xs btn-ghost">Compare</button>
+                <button id="copyBetterBtn" class="btn btn-xs btn-ghost">Copy</button>
+                <button id="applyBetterBtn" class="btn btn-xs btn-accent-soft">Apply to Editor</button>
+              </div>
+            </div>
+            <div id="betterCodeContainer" class="better-code-wrap">
+              <pre class="better-code-pre"><code id="betterCodeBlock"></code></pre>
+            </div>
+            <div id="compareContainer" class="compare-grid hidden">
+              <div class="compare-col">
+                <div class="compare-label">Your Current Code</div>
+                <pre class="better-code-pre compact"><code id="compareYoursBlock"></code></pre>
+              </div>
+              <div class="compare-col">
+                <div class="compare-label">Cleaner / Optimal Code</div>
+                <pre class="better-code-pre compact"><code id="compareOptimalBlock"></code></pre>
+              </div>
+            </div>
+          </div>
+
+          <!-- Clean Code & Readability Diagnostics -->
+          <div class="card-section">
+            <div class="section-heading">
+              <span>🧹 Clean Code &amp; Idiom Checklist</span>
+            </div>
+            <ul id="cleanHintsList" class="bullet-list"></ul>
+          </div>
+
+          <!-- Optional AI Mentor Output -->
+          <div id="aiMentorCard" class="card-section hidden">
+            <div class="section-heading">
+              <span>🤖 AI Deep Mentor Insights</span>
+              <span id="aiMentorStatus" class="badge badge-neutral">Ready</span>
+            </div>
+            <div id="aiMentorContent" class="ai-content"></div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Multi-Display WebSocket Sync Modal -->
+  <div id="multiDisplayModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="multiDisplayTitle">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 id="multiDisplayTitle">🖥 Real-Time WebSocket &amp; Multi-Display Sync</h2>
+        <button class="btn btn-xs btn-ghost close-modal" data-close="multiDisplayModal">✕</button>
+      </div>
+      <div class="modal-body">
+        <p>CodeLens syncs your question, language, typed code, and live analysis in real time across displays using <strong>WebSockets</strong> (<code>/ws</code> when running <code>server.py</code> or a custom <code>wss://</code> relay), <code>BroadcastChannel</code>, and room API fallback.</p>
+        <div class="ws-status-row">
+          <span>Connection:</span>
+          <span id="wsModalStatus" class="badge badge-neutral">Connecting...</span>
+        </div>
+        <div class="sync-actions">
+          <button id="openEditorWindowBtn" class="btn btn-primary btn-sm">Open Companion Analysis Window</button>
+          <button id="openPracticeWindowBtn" class="btn btn-ghost btn-sm">Open Companion Code Window</button>
+        </div>
+        <div class="lan-box">
+          <label class="field-label" for="roomInput">Sync Room ID (share the same room across displays)</label>
+          <div class="lan-url-row">
+            <input id="roomInput" type="text" class="text-input" placeholder="default" />
+            <button id="applyRoomBtn" class="btn btn-sm btn-primary">Join Room</button>
+            <button id="newRoomBtn" class="btn btn-sm btn-ghost">New</button>
+          </div>
+          <label class="field-label" for="lanUrlInput">Shareable Room URL (Second Screen / Tablet / Phone):</label>
+          <div class="lan-url-row">
+            <input id="lanUrlInput" type="text" class="text-input" readonly />
+            <button id="copyLanUrlBtn" class="btn btn-sm btn-ghost">Copy</button>
+          </div>
+          <label class="field-label" for="wsRelayInput">Optional External WebSocket Relay URL (for Vercel + cross-device <code>wss://</code>):</label>
+          <div class="lan-url-row">
+            <input id="wsRelayInput" type="text" class="text-input" placeholder="e.g. wss://your-codelens-ws.onrender.com/ws" />
+            <button id="saveWsRelayBtn" class="btn btn-sm btn-ghost">Connect</button>
+          </div>
+          <p id="lanNote" class="muted-text"></p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Optional AI Key Settings Modal -->
+  <div id="settingsModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 id="settingsTitle">⚙ Optional AI Deep Mentor Settings</h2>
+        <button class="btn btn-xs btn-ghost close-modal" data-close="settingsModal">✕</button>
+      </div>
+      <div class="modal-body">
+        <p class="muted-text">CodeLens works 100% offline with its built-in multi-language static analyzer. Optionally add an API key (stored locally in your browser only) for AI Deep Mentor feedback on any arbitrary custom question.</p>
+        <label class="field-label" for="aiProviderSelect">Provider</label>
+        <select id="aiProviderSelect" class="select-control full-width">
+          <option value="gemini">Google Gemini API</option>
+          <option value="openai">OpenAI-Compatible API</option>
+        </select>
+
+        <label class="field-label" for="aiModelInput">Model Name</label>
+        <input id="aiModelInput" type="text" class="text-input" placeholder="gemini-2.5-flash or gpt-4o-mini" />
+
+        <label class="field-label" for="aiKeyInput">API Key</label>
+        <input id="aiKeyInput" type="password" class="text-input" placeholder="Paste API key (kept in browser localStorage)" />
+
+        <label class="field-label" for="aiEndpointInput">Custom Endpoint (OpenAI-compatible only)</label>
+        <input id="aiEndpointInput" type="text" class="text-input" placeholder="https://api.openai.com/v1/chat/completions" />
+
+        <div class="modal-footer">
+          <button id="clearAiSettingsBtn" class="btn btn-ghost btn-sm">Clear Key</button>
+          <button id="saveAiSettingsBtn" class="btn btn-primary btn-sm">Save Settings</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="problems.js"></script>
+  <script src="analyzer.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
